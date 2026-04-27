@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+reset_mysql_password.bat
+try_passwords.py
+chronos_fallback.db
+.env

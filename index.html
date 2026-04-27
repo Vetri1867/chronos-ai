@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Chronos-AI: ML-Powered CPU Scheduling Visualizer with anime-inspired UI, EWMA prediction, and interactive Gantt charts">
+  <title>Chronos-AI | ML-Powered CPU Scheduling</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+  <canvas id="particleCanvas"></canvas>
+  <div class="cursor-glow" id="cursorGlow"></div>
+
+  <!-- ===== LOADER OVERLAY ===== -->
+  <div id="loader" class="loader">
+    <div class="loader-animation" id="loaderAnimation"></div>
+  </div>
+  <div id="flashCard">
+    <div class="flash-icon" id="flashIcon"></div>
+    <h2 id="algoTitle"></h2>
+    <p id="algoDesc"></p>
+  </div>
+
+  <!-- ===== AUTH SECTION ===== -->
+  <section id="authSection">
+    <div class="auth-container glass">
+      <h1>CHRONOS-AI</h1>
+      <p class="subtitle">ML-Powered CPU Scheduling Visualizer</p>
+
+      <!-- Login Form -->
+      <form class="auth-form" id="loginForm" onsubmit="return handleLogin(event)">
+        <div class="input-group">
+          <i class="fas fa-user"></i>
+          <input type="text" id="loginUser" placeholder="Username" required>
+        </div>
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="loginPass" placeholder="Password" required>
+        </div>
+        <button type="submit" class="btn btn-primary" id="loginBtn">
+          <i class="fas fa-sign-in-alt"></i> Login
+        </button>
+        <p class="auth-toggle">Don't have an account? <a onclick="showRegister()">Register</a></p>
+      </form>
+
+      <!-- Register Form -->
+      <form class="auth-form hidden" id="registerForm" onsubmit="return handleRegister(event)">
+        <div class="input-group">
+          <i class="fas fa-user-plus"></i>
+          <input type="text" id="regUser" placeholder="Choose Username" required>
+        </div>
+        <div class="input-group">
+          <i class="fas fa-envelope"></i>
+          <input type="email" id="regEmail" placeholder="Email" required>
+        </div>
+        <div class="input-group">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="regPass" placeholder="Password" required>
+        </div>
+        <button type="submit" class="btn btn-primary" id="regBtn">
+          <i class="fas fa-user-check"></i> Register
+        </button>
+        <p class="auth-toggle">Already have an account? <a onclick="showLogin()">Login</a></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== MAIN APP ===== -->
+  <section id="appSection">
+    <header class="app-header">
+      <h1>CHRONOS-AI</h1>
+      <p>ML-Powered CPU Scheduling Visualizer</p>
+    </header>
+
+    <!-- PAGE: HOME (Professional Hero) -->
+    <div class="page active" id="pageHome">
+      <div class="hero">
+        <h2 class="hero-title">CHRONOS-AI</h2>
+        <p class="hero-sub">
+          An <strong>ML-powered CPU scheduling simulator</strong> that visualizes classical algorithms,
+          predicts burst times using <strong>EWMA</strong>, and recommends optimal strategies
+          through intelligent analysis.
+        </p>
+        <div class="hero-features">
+          <div class="hero-feat glass">
+            <i class="fas fa-microchip"></i>
+            <span>5 Scheduling Algorithms</span>
+          </div>
+          <div class="hero-feat glass">
+            <i class="fas fa-brain"></i>
+            <span>ML Burst Prediction</span>
+          </div>
+          <div class="hero-feat glass">
+            <i class="fas fa-chart-bar"></i>
+            <span>Animated Gantt Charts</span>
+          </div>
+          <div class="hero-feat glass">
+            <i class="fas fa-robot"></i>
+            <span>AI Recommendation</span>
+          </div>
+        </div>
+        <button class="btn btn-primary hero-cta" onclick="navigateTo('pageSimulator', document.getElementById('navSim'))">
+          <i class="fas fa-rocket"></i> Start Simulating
+        </button>
+      </div>
+    </div>
+
+    <!-- PAGE: SIMULATOR -->
+    <div class="page" id="pageSimulator">
+      <div class="sim-layout">
+        <div class="process-form glass">
+          <h2><i class="fas fa-microchip" style="color:var(--pink)"></i> Process Input</h2>
+          <div class="form-row">
+            <div class="input-group">
+              <label>Process ID</label>
+              <input type="text" id="inputPID" placeholder="P1" value="">
+            </div>
+            <div class="input-group">
+              <label>Arrival Time</label>
+              <input type="number" id="inputArrival" placeholder="0" min="0" value="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="input-group">
+              <label>Burst Time</label>
+              <input type="number" id="inputBurst" placeholder="5" min="1" value="">
+            </div>
+            <div class="input-group">
+              <label>Priority</label>
+              <input type="number" id="inputPriority" placeholder="1" min="1" value="1">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="input-group">
+              <label>Algorithm</label>
+              <select id="algoSelect">
+                <option value="fcfs">FCFS</option>
+                <option value="sjf">SJF</option>
+                <option value="rr">Round Robin</option>
+                <option value="priority">Priority</option>
+                <option value="mlfq">MLFQ</option>
+              </select>
+            </div>
+            <div class="input-group" id="quantumGroup">
+              <label>Time Quantum</label>
+              <input type="number" id="inputQuantum" placeholder="2" min="1" value="2">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary" onclick="addProcess()" style="flex:1">
+              <i class="fas fa-plus"></i> Add Process
+            </button>
+            <button type="button" class="btn btn-primary" onclick="runSelected()" style="flex:1;background:linear-gradient(135deg,var(--accent),var(--secondary))">
+              <i class="fas fa-play"></i> Run
+            </button>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+            <button type="button" class="btn btn-outline" onclick="loadSample()" style="flex:1;font-size:0.8rem">
+              <i class="fas fa-database"></i> Sample Data
+            </button>
+            <button type="button" class="btn btn-outline" onclick="clearProcesses()" style="flex:1;font-size:0.8rem;border-color:rgba(255,85,85,0.5);color:#ff6b6b">
+              <i class="fas fa-trash"></i> Clear
+            </button>
+          </div>
+        </div>
+        <div class="process-table-wrap glass">
+          <h2 style="font-family:Orbitron;font-size:0.9rem;margin-bottom:14px"><i class="fas fa-list" style="color:var(--text-blue)"></i> Process Queue</h2>
+          <table class="process-table">
+            <thead>
+              <tr><th>PID</th><th>ARRIVAL</th><th>BURST</th><th>PRIORITY</th><th>ACTION</th></tr>
+            </thead>
+            <tbody id="processBody"></tbody>
+          </table>
+          <p id="emptyMsg" style="text-align:center;color:rgba(255,255,255,0.2);padding:30px;font-size:0.85rem">No processes added yet</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: DASHBOARD -->
+    <div class="page" id="pageDashboard">
+      <!-- Algorithm Character Cards -->
+      <div class="dash-card glass" style="margin-bottom:20px;padding:20px">
+        <h3><i class="fas fa-users"></i> ALGORITHM CHAMPIONS</h3>
+        <div class="algo-grid">
+          <div class="algo-card glass" onclick="selectAlgorithm('rr')">
+            <img src="assets/luffy.png" alt="Round Robin" onerror="this.style.display='none'">
+            <h3>ROUND ROBIN</h3>
+            <p>Circular time-slice rotation</p>
+            <span class="algo-tag">Luffy (Gear 5)</span>
+          </div>
+          <div class="algo-card glass" onclick="selectAlgorithm('mlfq')">
+            <img src="assets/naruto.png" alt="MLFQ" onerror="this.style.display='none'">
+            <h3>MLFQ</h3>
+            <p>Multi-level priority queues</p>
+            <span class="algo-tag">Naruto (Six Paths)</span>
+          </div>
+          <div class="algo-card glass" onclick="selectAlgorithm('sjf')">
+            <img src="assets/gojo.png" alt="SJF" onerror="this.style.display='none'">
+            <h3>SJF</h3>
+            <p>Shortest burst prediction</p>
+            <span class="algo-tag">Gojo Satoru</span>
+          </div>
+          <div class="algo-card glass" onclick="selectAlgorithm('priority')">
+            <img src="assets/ichigo.png" alt="Priority" onerror="this.style.display='none'">
+            <h3>PRIORITY</h3>
+            <p>High priority dominance</p>
+            <span class="algo-tag">Ichigo (Bankai)</span>
+          </div>
+          <div class="algo-card glass" onclick="selectAlgorithm('fcfs')">
+            <img src="assets/xin.png" alt="FCFS" onerror="this.style.display='none'">
+            <h3>FCFS</h3>
+            <p>First come, first served</p>
+            <span class="algo-tag">Xin (Kingdom)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box glass">
+          <div class="value" id="avgWait">--</div>
+          <div class="label">Avg Waiting Time</div>
+        </div>
+        <div class="metric-box glass">
+          <div class="value" id="avgTurn">--</div>
+          <div class="label">Avg Turnaround</div>
+        </div>
+        <div class="metric-box glass">
+          <div class="value" id="cpuUtil">--</div>
+          <div class="label">CPU Utilization</div>
+        </div>
+      </div>
+      <div class="dash-grid">
+        <div class="dash-card glass" style="grid-column:1/-1">
+          <h3><i class="fas fa-chart-bar"></i> GANTT CHART</h3>
+          <div class="gantt-container"><canvas id="ganttChart"></canvas></div>
+        </div>
+        <div class="dash-card glass">
+          <h3><i class="fas fa-table"></i> RESULTS</h3>
+          <table class="process-table">
+            <thead>
+              <tr><th>PID</th><th>ARRIVAL</th><th>BURST</th><th>PRIORITY</th><th>WAIT</th><th>TAT</th></tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+        <div class="dash-card glass">
+          <h3><i class="fas fa-balance-scale"></i> COMPARISON</h3>
+          <table class="comparison-table">
+            <thead>
+              <tr><th>ALGORITHM</th><th>AVG WAIT</th><th>AVG TAT</th></tr>
+            </thead>
+            <tbody id="comparisonBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: ML -->
+    <div class="page" id="pageML">
+      <div class="ml-layout">
+        <div class="glass" style="padding:24px">
+          <h3 style="font-family:Orbitron;font-size:0.9rem;margin-bottom:16px"><i class="fas fa-brain" style="color:var(--secondary)"></i> EWMA PREDICTOR</h3>
+          <p style="font-size:0.8rem;color:var(--text-dim);margin-bottom:16px">τ(n+1) = α × t(n) + (1-α) × τ(n)</p>
+          <div class="alpha-slider">
+            <label>Smoothing Factor (α)</label>
+            <input type="range" id="alphaSlider" min="0.1" max="0.9" step="0.05" value="0.5" oninput="updateAlpha(this.value)">
+            <div class="alpha-value" id="alphaDisplay">0.50</div>
+          </div>
+          <div class="form-row" style="margin-top:16px">
+            <div class="input-group" style="flex:1">
+              <label>Actual Burst Time</label>
+              <input type="number" id="mlBurstInput" placeholder="Enter burst" min="1">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="addPrediction()" style="width:100%;margin-top:10px">
+            <i class="fas fa-chart-line"></i> Predict Next Burst
+          </button>
+          <div class="prediction-list" id="predictionList" style="margin-top:16px"></div>
+        </div>
+        <div>
+          <div class="glass" style="padding:24px;margin-bottom:20px">
+            <h3 style="font-family:Orbitron;font-size:0.9rem;margin-bottom:12px"><i class="fas fa-chart-area" style="color:var(--accent)"></i> PREDICTION CHART</h3>
+            <canvas id="predictionChart"></canvas>
+          </div>
+          <div class="recommendation-box glass" id="recBox">
+            <h4><i class="fas fa-robot"></i> AI RECOMMENDATION</h4>
+            <div class="rec-algo" id="recAlgo">--</div>
+            <p style="font-size:0.8rem;color:var(--text-dim);margin-top:8px" id="recReason">Run the simulator with processes to get a recommendation</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: PROFILE -->
+    <div class="page" id="pageProfile">
+      <div class="profile-section glass" style="padding:50px 30px;max-width:500px;margin:0 auto">
+        <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--secondary));margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:2rem;font-family:Orbitron">V</div>
+        <h2>Vetri Vendhan M ©</h2>
+        <p class="reg-no">Reg No: 2117240020404</p>
+        <p class="dept">Dept: CSE</p>
+        <a href="https://www.instagram.com/vetri_x_x_1867?igsh=MTRkeDVlbG5jMm0yag==" target="_blank" class="social-link">
+          <i class="fab fa-instagram"></i> @vetri_x_x_1867
+        </a>
+        <p class="copyright">© 2026 Chronos-AI — All rights reserved</p>
+        <button class="btn btn-outline" onclick="handleLogout()" style="margin-top:20px;width:100%">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- PAGE: ADMIN PANEL -->
+    <div class="page" id="pageAdmin">
+      <div class="admin-grid">
+        <!-- Stats Row -->
+        <div class="admin-stats">
+          <div class="stat-card glass">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-value" id="statUsers">0</div>
+            <div class="stat-label">Total Users</div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon"><i class="fas fa-play-circle"></i></div>
+            <div class="stat-value" id="statRuns">0</div>
+            <div class="stat-label">Total Runs</div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon"><i class="fas fa-brain"></i></div>
+            <div class="stat-value" id="statPreds">0</div>
+            <div class="stat-label">Predictions</div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-icon"><i class="fas fa-cogs"></i></div>
+            <div class="stat-value" id="statProcs">0</div>
+            <div class="stat-label">Processes</div>
+          </div>
+        </div>
+
+        <!-- User Management -->
+        <div class="admin-card glass">
+          <h3><i class="fas fa-user-shield"></i> USER MANAGEMENT</h3>
+          <table class="process-table">
+            <thead>
+              <tr><th>ID</th><th>USERNAME</th><th>EMAIL</th><th>ROLE</th><th>JOINED</th><th>ACTION</th></tr>
+            </thead>
+            <tbody id="adminUsersBody"></tbody>
+          </table>
+        </div>
+
+        <!-- OS Data Capture -->
+        <div class="admin-card glass">
+          <h3><i class="fas fa-server"></i> LIVE OS DATA</h3>
+          <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap">
+            <div class="os-meter">
+              <div class="os-label">CPU</div>
+              <div class="os-bar"><div class="os-fill" id="osCpuBar" style="width:0%"></div></div>
+              <div class="os-value" id="osCpuVal">--</div>
+            </div>
+            <div class="os-meter">
+              <div class="os-label">Memory</div>
+              <div class="os-bar"><div class="os-fill os-mem" id="osMemBar" style="width:0%"></div></div>
+              <div class="os-value" id="osMemVal">--</div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="captureOSData()" style="margin-bottom:16px">
+            <i class="fas fa-sync-alt"></i> Capture OS Processes
+          </button>
+          <table class="process-table" id="osTable" style="display:none">
+            <thead>
+              <tr><th>PID</th><th>NAME</th><th>CPU %</th><th>EST. BURST</th><th>ACTION</th></tr>
+            </thead>
+            <tbody id="osProcessBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAVIGATION -->
+    <nav class="navigation glass">
+      <div class="nav-item active" onclick="navigateTo('pageHome', this)" id="navHome">
+        <i class="fas fa-home"></i><span>Home</span>
+      </div>
+      <div class="nav-item" onclick="navigateTo('pageSimulator', this)" id="navSim">
+        <i class="fas fa-microchip"></i><span>Simulate</span>
+      </div>
+      <div class="nav-item" onclick="navigateTo('pageDashboard', this)" id="navDash">
+        <i class="fas fa-chart-bar"></i><span>Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="navigateTo('pageML', this)" id="navML">
+        <i class="fas fa-brain"></i><span>ML</span>
+      </div>
+      <div class="nav-item" onclick="navigateTo('pageAdmin', this)" id="navAdmin" style="display:none">
+        <i class="fas fa-shield-alt"></i><span>Admin</span>
+      </div>
+      <div class="nav-item" onclick="navigateTo('pageProfile', this)" id="navProfile">
+        <i class="fas fa-user"></i><span>Profile</span>
+      </div>
+    </nav>
+  </section>
+
+  <script src="scheduling.js?v=2"></script>
+  <script src="ml.js?v=2"></script>
+  <script src="dashboard.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+</body>
+</html>
