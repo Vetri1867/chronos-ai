@@ -3,7 +3,7 @@
 
 MYSQL_HOST = "localhost"
 MYSQL_USER = "root"
-MYSQL_PASSWORD = "chronos2026"       # <-- Change this to your MySQL password
+MYSQL_PASSWORD = "vetrivendhan"       # <-- Change this to your MySQL password
 MYSQL_DATABASE = "chronos_ai"
 
 FLASK_HOST = "0.0.0.0"
